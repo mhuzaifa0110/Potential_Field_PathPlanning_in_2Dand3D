@@ -1,0 +1,282 @@
+Assignment: Potential Field Path Planning in 2D and 3D  
+Overview:  In this assignment you will implement the Artificial Potential Field (APF)  
+path -planning algorithm to navigate a robot from a start to a goal configuration while 
+avoiding obstacles. You will work in both 2D  and 3D environments . Your program must 
+compute an attractive  potential toward the goal and repulsive  potential from obstacles, 
+then drive the robot by following the negative gradient of the combined potential field. This 
+method is fast and local, but it is known to suffer from issues such as getting stu ck at local 
+minima  (points where the net force is zero  but which are not the goal) or oscillating near 
+narrow passages. The assignment tasks will expose these pitfalls and require you to 
+experiment with parameter tuning and creative algorithm design to overcome them.  
+You may use any programming language  (e.g. Python , C++, MATLAB ) and any libraries 
+(e.g. NumPy /Matplotlib  or ROS ) to implement and visualize your solution. Your code 
+should output a sequence of robot positions ( the planned path ) and a plot of that path over 
+the environment  as well as animation  that shows the robot moving on the selected path . 
+Your report should include descriptions of your approach, screenshots or plots of paths, and 
+discussion of results. Particularly , you should plot the environment, obstacles, and the 
+resulting path for each case.  
+Background (for reference):  The APF method defines a scalar potential function 𝑈(𝑞)on 
+the robot’s configuration space Q that combines an attractive term 𝑈𝑎𝑡𝑡𝑟(𝑞)drawing the 
+robot toward the goal 𝑞𝑔𝑜𝑎𝑙, and a repulsive term 𝑈𝑟𝑒𝑝(𝑞)pushing it away from obstacles:  
+𝑼(𝒒)=𝑼𝒂𝒕𝒕𝒓(𝒒)+𝑼𝒓𝒆𝒑(𝒒). 
+A common choice is a quadratic attractive potential 𝑼𝒂𝒕𝒕𝒓=𝟏
+𝟐∥𝒒−𝒒𝒈𝒐𝒂𝒍∥𝟐and a repulsive 
+potential inversely related to distance to the nearest obstacle. The robot follows 𝒒𝒏𝒆𝒘=𝒒−
+𝜶𝛁𝑼(𝒒), moving downhill  in 𝑼. Ideally 𝑼(𝒒)has a single global minimum at the goal, but 
+in practice obstacles create additional local minima . If 𝛁𝑼(𝒒)=𝟎at a non -goal point, the 
+robot will stop and get trapped . Such trap situations (cyclic behaviors or dead -ends) are 
+well-known limitations of PF methods. Through this assignment, you will experience these 
+issues firsthand and attempt solutions.  
+  
+
+---PAGE BREAK---
+
+Task 1: 2D Navigation with Potential Fields  (15 Marks)  
+Objectives:  Write a 2D PF planner that moves a point robot from a start to a goal while 
+avoiding polygonal obstacles. Implement both attractive and repulsive potential 
+calculations and  simulate the robot’s motion by gradient descent.  Plot the test  environment: 
+mark the start and goal, draw each obstacle polygon, and overlay the planned path. Ensure 
+axes are labeled and the path is clearly visible.  
+• Implement APF (2D):  Although I have given the start/goal points, but y our code 
+should work  for any robot position 𝒒=(𝒙,𝒚) and goal position 𝒒𝒈𝒐𝒂𝒍=(𝒙𝒈𝒐𝒂𝒍,𝒚𝒈𝒐𝒂𝒍) 
+o An attractive potential  and its gradient 𝛁𝑼𝒂𝒕𝒕𝒓 where d*goal is threshold from 
+goal where planner switches between conic and quadratic potentials  
+𝑼𝒂𝒕𝒕(𝒒)={𝟏𝟐⁄𝝇‖𝒒,𝒒𝒈𝒐𝒂𝒍‖𝟐𝒊𝒇‖𝒒,𝒒𝒈𝒐𝒂𝒍‖≤𝒅𝒈𝒐𝒂𝒍∗
+𝒅𝒈𝒐𝒂𝒍∗𝝇‖𝒒,𝒒𝒈𝒐𝒂𝒍‖𝟐−𝟏𝟐⁄𝝇(𝒅𝒈𝒐𝒂𝒍∗)𝟐𝒊𝒇‖𝒒,𝒒𝒈𝒐𝒂𝒍‖>𝒅𝒈𝒐𝒂𝒍∗ 
+o A repulsive potential  for each obstacle where 𝑑(𝑞)is distance to obstacle 
+boundary is) and its gradient 𝛁𝑼𝒓𝒆𝒑. 
+𝑼𝒓𝒆𝒑(𝒒)={𝟏𝟐⁄𝜼(𝟏
+𝑫(𝒒)−𝟏
+𝑸∗)𝟐
+𝒊𝒇  𝑫(𝒒)≤𝑸∗
+𝟎 𝒐𝒕𝒉𝒆𝒓𝒘𝒊𝒔𝒆 
+o The total force  as −(𝛁𝑼𝒂𝒕𝒕𝒓+∑𝛁𝑼𝒓𝒆𝒑). Move the robot a small step in that force 
+direction.  
+For polygonal obstacles, compute the distance 𝒅(𝒒) from the robot to each polygon (e.g. 
+distance to the nearest point on any edge). Handle cases where the robot is very close to an 
+obstacle by capping the maximum repulsive force.  
+• Parameter Tuning:  Choose gains 𝒌𝒂𝒕𝒕,𝒌𝒓𝒆𝒑 and step size 𝜶 as well as d*goal and Q* 
+so that the robot reaches the goal efficiently and avoids collisions. Show the path 
+result and discuss how parameter choices affect the motion (e.g. too small 𝑘𝑟𝑒𝑝may 
+let the robot collide, too large may oscillate). Provide one example plot of the path  in 
+each test case . 
+• Sample Output:  As part of your report, include a figure (e.g. a Matplotlib plot) 
+showing the 2D map with obstacles and the robot’s trajectory from start to goal (you 
+may draw arrows or a line for the path).  
+
+---PAGE BREAK---
+
+Note:  In this map, the PF algorithm should generally succeed because the goal is reachable,  
+and obstacles are not arranged to create a deep local minimum. If you do encounter a failure 
+(robot stops or oscillates), experiment with parameter changes to fix it.  
+  
+Test Case 1 .1 Test Case 1.2 
+ 
+Test Case 1.3 
+ 
+Task 2: 3D Navigation with Potential Fields  (15 Marks)  
+Objectives:  Extend your algorithm to 3D. Implement navigation in a 3D space with 
+spherical obstacles. Visualize or analyze the path in three dimensions.  
+Describe how you would represent this environment in your code (e.g. list of centers and 
+radii).  
+1. Implement APF (3D):  Adapt the 2D PF to 3D. Compute 𝑼𝒂𝒕𝒕𝒓=𝟏
+𝟐𝒌𝒂𝒕𝒕∥𝒒−
+𝒒𝒈𝒐𝒂𝒍∥𝟐for 𝑞=(𝑥,𝑦,𝑧) and same repulsive function as above  where 𝒅(𝒒) is distance 
+from 𝒒 to the surface of the nearest sphere (i.e. 𝒅(𝒒)=∥𝒒−𝒄𝒊∥−𝒓𝒊 for each sphere 
+
+
+---PAGE BREAK---
+
+center 𝒄𝒊, radius 𝒓𝒊). Sum the gradients and move the robot in 3D. Use an appropriate 
+step size and gains.  
+2. Path Visualization:  Generate and include a visualization of the 3D path. This could 
+be a 3D scatter/line plot (e.g. in Matplotlib) showing the start, goal, obstacles 
+(spheres), and trajectory.  
+3. Discussion:  Describe any differences or challenges that arose in 3D compared to 2D. 
+For instance, computing distances to spheres is simpler than to polygons. Did you 
+need to adjust parameters differently? How many steps did it take to converge?  
+Artificial potential fields extend naturally to 3D: an attractive quadratic potential and a 
+repulsive term can guide a drone or mobile robot in space. The same issues of local minima 
+apply in 3D as well.  
+  
+Test Case 2.1 Test Case 2.2 
+ 
+Test Case 2.3 
+ 
+  
+
+
+---PAGE BREAK---
+
+Task 3: Local Minima and Failure Scenarios  in 2D  (15 Marks)  
+Objectives:  Explore situations where the standard PF method fails . Identify and analyze a 
+local minimum trap, and (optional) try simple fixes.  Use the test cases given below.  
+• Run PF and Observe Failure:  Using your 2D PF code, attempt to navigate from the 
+start to the goal in this map. Plot the result (even if it fails).  
+o Explain with force calculations why  the algorithm fails: i.e., show that at the 
+stuck point the attractive force is exactly balanced by the repulsive forces from 
+the two side walls, so 𝛁𝑼=𝟎. 
+o Show the attempted path or a contour map of the potential field (e.g. a 
+heatmap).  
+• Escape Strategy:  Suggest and implement one simple method to escape this trap. For 
+example:  
+o Random perturbation:  When progress stalls, add a small random “kick” to 
+the robot’s position or force for a few steps (random walk) to shake it out of 
+the minimum.  
+o State memory:  Keep track of visited regions and add a repulsive bias there so 
+the robot tries a new route.  
+o Gradient alteration:  Temporarily reduce repulsive gains or inflate the goal’s 
+influence to push out of the local well.  
+• Analysis:  Discuss what this example reveals about the limitations of PF planning. 
+Many mobile robotics texts note that potential fields can easily fall into local 
+minima  unless additional measures are taken. Your job here is to demonstrate  this 
+phenomenon. No single correct fix  is required, but you should show you 
+understand the problem.  
+
+---PAGE BREAK---
+
+  
+Test Case 3.1  Test Case 3.2 
+ 
+Test Case 3.3 
+ 
+Task 4: 2D /3D Navigation using  Navigation Fields  (30 Marks)  
+In this task, you will implement a navigation function (a special kind of potential function) 
+for robot motion planning in obstacle -filled spaces. A valid navigation function φ(q) is 
+smooth and has exactly one global minimum at the goal, with no other local minima in fr ee 
+space. By construction,  φ tends to its maximum value on the boundaries of obstacles, which 
+prevents the robot from getting stuck. You will use the Rimon –Koditschek formulation of 
+φ(q) in both 2D and 3D environments, as detailed below, and test it in cha llenging scenarios 
+(narrow passages, concave traps, etc.). You must implement the closed -form φ(q) and use 
+gradient descent of φ to drive a point robot from start to goal, then analyze the results  
+  
+
+
+---PAGE BREAK---
+
+Navigation Function Formulation  
+Let q ∈ ℝ² or ℝ³ be the robot ’s position and qgoal the goal position. Define the attractive term 
+γ(q) = ‖ q – qgoal ‖². Model each spherical (or circular in 2D) obstacle i by its center ci and 
+radius ri. Define for each obstacle  
+𝜷𝒊(𝒒)=∥𝒒−𝒄𝒊∥𝟐−𝒓𝒊𝟐, 
+and if an outer boundary (sphere or circle) of radius R with center c₀ is used, define β₀(q) = 
+R² – ‖q – c₀‖². Then set  
+𝜷(𝒒) = ∏𝜷𝒊𝒎
+𝒊=𝟎(𝒒), 
+the product of all obstacle and boundary terms. The navigation function is given by:  
+𝝓(𝒒) = 𝜸(𝒒)
+[𝜸(𝒒)𝑲+𝜷(𝒒)]𝟏/𝑲 , 
+where K > 0 is a tuning constant. (The effect of K is to shape φ so that it is a Morse 
+(nondegenerate) function. By design, φ(q)→0 at q = qgoal (unique minimum) and φ(q)→1 
+at any obstacle boundary (making that boundary effectively an impassable peak). This 
+guarantees a single basin of attraction at the goal and no local minima elsewhere. Students 
+will implement this φ(q) exactly as above (with given obstacle data) and compute ∇φ(q) for 
+motion planning.  
+Implementation Tasks  
+You must implement the navigation function φ as defined above (in code) and use it to drive 
+the robot by gradient descent. Specifically, do the following for both the 2D and 3D 
+environments:  
+• Implement φ and ∇φ: Write code to compute φ(q) from its closed -form expression. 
+Compute the gradient ∇φ(q) either analytically or numerically. Ensure your 
+implementation correctly uses all given obstacles and the boundary.  
+• Motion Simulation : From the specified start point, simulate the robot moving 
+according to the negative gradient: e.g., use a small discrete step q ← q – α∇φ(q) 
+(with appropriate step -size α) or integrate the differential equation q ̇=-∇φ(q). 
+Continue until the robot reaches (or closely approaches) the goal. Enforce that the 
+robot does not collide with obstacles ( φ should approach 1 at boundaries, making the 
+gradient push away).  
+
+---PAGE BREAK---
+
+• Plot φ (2 D): In each 2D case, create a visualization of φ over the workspace. For 
+example, plot φ as a heatmap or contour plot on the 2D plane (with obstacles 
+indicated). Over this plot, overlay the robot’s trajectory from start to goal.  
+  
+Test Case 4.1 Test Case 4.2 
+ 
+Test Case 4.3 
+ 
+• Plot φ (3 D): In each 3D case, visualize φ using 3D techniques. For example, draw one 
+or more isosurfaces (constant -φ surfaces) or plot φ on coordinate slices. Overlay the 
+3D trajectory of the robot. (You may use tools like isosurfaces, mesh slices, or volume 
+renderin g; the goal is to show how φ varies in space and the path taken.)  
+
+
+---PAGE BREAK---
+
+  
+Test Case 4.4  Test Case 4.5  
+ 
+Test Case 4.6  
+• Analyze Convergence : For each scenario, observe whether the robot successfully 
+reaches the goal. There should be no other local minima trapping it, per design. Vary 
+the parameter K (e.g. try K=2, K=10, K=50) and note how the shape of φ and 
+convergence speed change. Discuss a ny trade -offs (e.g. larger K tends to steepen φ 
+near obstacles).  
+Your report should clearly present code snippets or algorithm descriptions, plus plots of φ 
+and the resulting paths for each test environment. Each plot must be clearly labeled (axes, 
+legend, goal, etc.). You may use MATLAB, Python, or any suitable tool, b ut your code must 
+be original. Do not use black -box navigation libraries or online AI tools to generate paths; 
+the goal is to implement the given mathematical formulation precisely.  
+Task 5: Creative Extension – Design Your Own PF Variant (“MyPF”)  (25 Marks)  
+Objectives:  Similar to the MyBug  exercise, you will innovate a modified path -planning 
+algorithm based on potential fields. The goal is to be creative and incorporate ideas from 
+
+
+---PAGE BREAK---
+
+lectures or research. Your approach will be graded on originality, implementation 
+effort, and demonstrated improvement over standard PF.  
+• Ideas:  You might combine PF with other techniques, such as:  
+o Random Walk Component:  E.g. add a small random exploration step when 
+progress is slow.  
+o Harmonic/Potential Fields:  Compute a harmonic (Laplace) potential that 
+has no local minima (it requires solving a boundary value problem offline, but 
+you could approximate or relax it).  
+o Gradient Tunneling:  Modify the potential function to “cancel” some 
+repulsive fields once stuck (like a potential pitfall correction).  
+o State Memory / Wind:  Keep a map of past visited locations and add artificial 
+forces that discourage revisiting, to force escape from cycles.  
+o Subgoal Chaining:  If trapped, set intermediate goals or waypoints (subgoals) 
+to guide the robot around obstacles.  
+o Machine Learning or Optimization:  Use an optimizer or learning -based 
+tweak to adjust your parameters or field shape on the fly.  
+• Task:  Describe your new algorithm and implement it from scratch . Then evaluate  
+it against at least three  of the standard PF cases above (e.g. the trap scenario). 
+Compare qualitatively (and quantitatively, if possible) the behaviors. For instance, 
+show that your method escapes the trap or produces a shorter path.  
+• Report:  You should clearly explain:  
+o Your design idea and rationale (1 –2 paragraphs).  
+o Any pseudocode or algorithm description.  
+o How to integrate it with the PF code (did you replace the force calculation, add a 
+loop, etc).  
+• Results : e.g. “With my method, the robot reached the goal in the trap example, 
+whereas the standard PF got stuck. See Figure X and Y below.” Include plots of 
+trajectories comparing methods.  
+• Discussion : What are the pros and cons of your approach? Does it add complexity? 
+How robust is it?  
+
+---PAGE BREAK---
+
+Important:  This section is open-ended . There is no single expected answer. You are 
+encouraged to be inventive but also justify your choices based on course material or 
+literature. Creativity, correct implementation, and a thoughtful comparison will earn higher 
+credit. (For reference, see rela ted approaches in literature – e.g. combining PF with 
+randomized search or artificial forces – but your solution must be original and explained 
+in your own words .) 
+Submission Instructions  
+• Files to Submit:  A report (PDF) and your code. The report should include your 
+explanations, pseudocode/algorithms, and sample output figures. You may embed 
+plots as images (e.g. saved from your code) or ASCII diagrams. Include the 
+environment definitions (as above) so we can test your code. The code should be 
+runnable (we will test at least the 2D cases).  
+• Format:  Write clearly and concisely. Use section headings as above. Short paragraphs 
+and bullet lists (for steps or key points) will improve readability. Label all figures and 
+code listings.  
+• Programming:  You may use standard libraries for math and plotting. Document any 
+external libraries. Ensure your code reads the obstacle data as given (you can hard -
+code the environments provided).  
+• Deadline:  Submit by the assigned due date on the course portal. Late penalties apply  
+
+---PAGE BREAK---
+
